@@ -27,7 +27,8 @@ Future<void> saveFavorites() async {
 Future<void> fetchFavorites() async {
   // print('fetch favorites is called');
   final prefs = await SharedPreferences.getInstance();
-  final fetchedFavTitles = prefs.getStringList('favoriteTitles');
+  // Null on first launch, before any favorite has been saved.
+  final fetchedFavTitles = prefs.getStringList('favoriteTitles') ?? [];
   favoriteGames = games
       .where((element) => fetchedFavTitles.contains(element.title))
       .toList();

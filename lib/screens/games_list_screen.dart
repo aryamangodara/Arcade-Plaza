@@ -38,13 +38,17 @@ class _GamesListScreenState extends State<GamesListScreen> {
     });
   }
 
-  AppUpdateInfo _updateInfo;
+  // Runs once from initState. The update flow is started here, not in build,
+  // so it isn't re-triggered on every rebuild.
   Future<void> checkForUpdate() async {
-    InAppUpdate.checkForUpdate().then((info) {
-      setState(() {
-        _updateInfo = info;
-      });
-    });
+    try {
+      final info = await InAppUpdate.checkForUpdate();
+      if (info.updateAvailability == UpdateAvailability.updateAvailable) {
+        await InAppUpdate.performImmediateUpdate();
+      }
+    } catch (_) {
+      // Not installed from Play Store (e.g. debug builds) or check failed.
+    }
   }
 
   @override
@@ -105,10 +109,7 @@ class _GamesListScreenState extends State<GamesListScreen> {
                     builder: (ctx, snapshot) => snapshot.connectionState ==
                             ConnectionState.done
                         ? _conectivityStatus != 'Offline'
-                            ? _updateInfo?.updateAvailability ==
-                                    UpdateAvailability.updateAvailable
-                                ? InAppUpdate.performImmediateUpdate()
-                                : Column(
+                                ? Column(
                                     children: [
                                       Expanded(
                                         child: ListView.builder(
