@@ -1,73 +1,96 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_webview_plugin/flutter_webview_plugin.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
+import '../models/games.dart';
+
+/// Games that only play properly in landscape.
+const _landscapeGames = {
+  'Xibalba',
+  'Missile Game',
+  'Colonist.io',
+  'Snail Bob',
+  'Swooop',
+  'Stickman Skate',
+  'Cut the Rope Time Travel',
+  'Paper Flight',
+  'Conduct This',
+  'Google\'s Packman',
+  'Adam eve 4',
+  'Adam and eve Zombies',
+  'Dumb ways to die',
+  'Will Hero',
+  'Stickman Archer',
+  'Penalty Shooters',
+  'Moto X3',
+  'Kung fu fight',
+  'Apple Shooter',
+  'Stickman Army-Defenders',
+  'Plane Fight',
+  'Fruit Chop',
+  'Knight Ride',
+  'Snake King',
+  'Zombies can\'t Jump',
+  'Snakes & Ladders',
+  'City Cricket',
+};
+
+/// Plays a web game full screen in a WebView.
 class GameScreen extends StatefulWidget {
-  final String title;
-  final String gameUrl;
-  static const routeName = '/game-screen';
-  GameScreen(this.title, this.gameUrl);
+  const GameScreen(this.game, {super.key});
+
+  final Game game;
 
   @override
-  _GameScreenState createState() => _GameScreenState();
+  State<GameScreen> createState() => _GameScreenState();
 }
 
 class _GameScreenState extends State<GameScreen> {
-  final flutterWebviewPlugin = FlutterWebviewPlugin();
+  late final WebViewController _controller;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_landscapeGames.contains(widget.game.title)) {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            if (mounted) setState(() => _isLoading = false);
+          },
+        ),
+      );
+    _loadGame();
+  }
+
+  // Clear first (as the old webview plugin did) so a game always loads fresh.
+  Future<void> _loadGame() async {
+    await _controller.clearCache();
+    await _controller.loadRequest(Uri.parse(widget.game.gameUrl));
+  }
+
   @override
   void dispose() {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    flutterWebviewPlugin.onDestroy;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<String> _landscapeGames = [
-      'Xibalba',
-      'Missile Game',
-      'Colonist.io',
-      'Snail Bob',
-      'Swooop',
-      'Stickman Skate',
-      'Cut the Rope Time Travel',
-      'Paper Flight',
-      'Conduct This',
-      'Google\'s Packman',
-      'Adam eve 4',
-      'Adam and eve Zombies',
-      'Dumb ways to die',
-      'Will Hero',
-      'Stickman Archer',
-      'Penalty Shooters',
-      'Moto X3',
-      'Kung fu fight',
-      'Apple Shooter',
-      'Stickman Army-Defenders',
-      'Plane Fight',
-      'Fruit Chop',
-      'Knight Ride',
-      'Snake King',
-      'Zombies can\'t Jump',
-      'Snakes & Ladders',
-      'City Cricket',
-    ];
-    if (_landscapeGames.contains(widget.title)) {
-      SystemChrome.setPreferredOrientations(
-          [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    }
-
     return Scaffold(
       body: SafeArea(
-        child: WebviewScaffold(
-          url: widget.gameUrl,
-          clearCache: true,
-          appCacheEnabled: true,
-          withLocalStorage: true,
-          initialChild: Center(
-            child: CircularProgressIndicator(),
-          ),
-          scrollBar: false,
+        child: Stack(
+          children: [
+            WebViewWidget(controller: _controller),
+            if (_isLoading) const Center(child: CircularProgressIndicator()),
+          ],
         ),
       ),
     );

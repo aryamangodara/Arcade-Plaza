@@ -1,43 +1,40 @@
-import 'dart:io';
 import 'dart:async';
-import 'package:connectivity/connectivity.dart';
+import 'dart:io';
 
-class MyConnectivity {
-  MyConnectivity._internal();
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 
-  static final MyConnectivity _instance = MyConnectivity._internal();
+/// App-wide online/offline state, started once from main().
+class ConnectivityService {
+  ConnectivityService._();
 
-  static MyConnectivity get instance => _instance;
+  static final ConnectivityService instance = ConnectivityService._();
 
-  Connectivity connectivity = Connectivity();
+  /// Null until the first check finishes; screens treat that as online so the
+  /// game list doesn't flash the offline message on startup.
+  final ValueNotifier<bool?> isOnline = ValueNotifier<bool?>(null);
 
-  StreamController controller = StreamController.broadcast();
+  StreamSubscription<List<ConnectivityResult>>? _subscription;
 
-  Stream get myStream => controller.stream;
-
-  void initialise() async {
-    ConnectivityResult result = await connectivity.checkConnectivity();
-    _checkStatus(result);
-    connectivity.onConnectivityChanged.listen((result) {
-      _checkStatus(result);
-    });
+  void initialise() {
+    if (_subscription != null) return;
+    final connectivity = Connectivity();
+    connectivity.checkConnectivity().then(_checkStatus);
+    _subscription = connectivity.onConnectivityChanged.listen(_checkStatus);
   }
 
-  void _checkStatus(ConnectivityResult result) async {
-    bool isOnline = false;
-    try {
-      final result = await InternetAddress.lookup('www.google.com');
-      if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-        isOnline = true;
-      } else
-        isOnline = false;
-    } on SocketException catch (_) {
-      isOnline = false;
+  Future<void> _checkStatus(List<ConnectivityResult> results) async {
+    if (results.every((result) => result == ConnectivityResult.none)) {
+      isOnline.value = false;
+      return;
     }
-    controller.sink.add({result: isOnline});
+    // A network interface can be up without real internet access, so confirm
+    // with a DNS lookup.
+    try {
+      final lookup = await InternetAddress.lookup('www.google.com');
+      isOnline.value = lookup.isNotEmpty && lookup.first.rawAddress.isNotEmpty;
+    } on SocketException {
+      isOnline.value = false;
+    }
   }
-
-  static void getConnectedStatus(Map _source, String _conectivityStatus) {}
-
-  void disposeStream() => controller.close();
 }

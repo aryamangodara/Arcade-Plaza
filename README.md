@@ -17,7 +17,8 @@ It simply provides us the UI to play the awesome games already available on the 
 
 - `Fork` the repo
 - `Clone` it on your device
-- Run `pub.get`
+- Run `flutter pub get`
+- Run `flutter run` (debug builds use Google's test ad units, so no live ads are requested)
 - Start contributing 😁
 
 ## ❤️&nbsp; Community and Contributions
@@ -30,7 +31,7 @@ Feel free to **file a new issue** with a respective title and description on the
 
 ## ✅&nbsp; Requirements
 
-Arcade Plaza requires a **Flutter version higher or equal to 1.8**
+Arcade Plaza targets **Flutter 3.50 or newer** (Dart 3.14+). Building for Android needs the Android SDK and JDK 17; building for iOS needs Xcode.
 
 ## 📫&nbsp; Have a question? Want to chat? Ran into a problem?
 

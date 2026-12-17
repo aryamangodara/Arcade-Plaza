@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 class NoInternet extends StatelessWidget {
+  const NoInternet({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return const Center(
       child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: const Text(
+        padding: EdgeInsets.all(8.0),
+        child: Text(
           'You need internet to play these games, please check your connection !',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),

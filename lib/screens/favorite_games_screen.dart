@@ -1,110 +1,63 @@
 import 'package:flutter/material.dart';
-import 'package:double_back_to_close_app/double_back_to_close_app.dart';
-import 'package:connectivity/connectivity.dart';
-import '../widgets/fav_item.dart';
-import '../widgets/no_internet.dart';
-import '../models/connectivity.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:facebook_audience_network/facebook_audience_network.dart';
-import 'package:web_display/models/ad_helper.dart';
-import './main_drawer.dart';
-import '../models/games.dart';
-import '../screens/game_screen.dart';
 
-class FavoriteGamesScreen extends StatefulWidget {
+import '../models/connectivity.dart';
+import '../models/games.dart';
+import '../widgets/admob_banner.dart';
+import '../widgets/double_back_to_exit.dart';
+import '../widgets/game_card.dart';
+import '../widgets/no_internet.dart';
+import 'game_screen.dart';
+import 'main_drawer.dart';
+
+class FavoriteGamesScreen extends StatelessWidget {
+  const FavoriteGamesScreen({super.key});
+
   static const routeName = '/fav-screen';
 
   @override
-  _FavoriteGamesScreenState createState() => _FavoriteGamesScreenState();
-}
-
-class _FavoriteGamesScreenState extends State<FavoriteGamesScreen> {
-  Map _source = {ConnectivityResult.none: false};
-  MyConnectivity _connectivity = MyConnectivity.instance;
-  BannerAd _bannerAd;
-  @override
-  void initState() {
-    super.initState();
-    _connectivity.initialise();
-    _connectivity.myStream.listen((source) {
-      setState(() => _source = source);
-    });
-
-    FacebookAudienceNetwork.init();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _bannerAd = BannerAd(
-      size: AdSize.banner,
-      adUnitId: AdHelper.bannerAdUnitId,
-      listener: BannerAdListener(),
-      request: AdRequest(),
-    )..load();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    String _conectivityStatus;
-    switch (_source.keys.toList()[0]) {
-      case ConnectivityResult.none:
-        _conectivityStatus = "Offline";
-        break;
-      case ConnectivityResult.mobile:
-        _conectivityStatus = "Online";
-        break;
-      case ConnectivityResult.wifi:
-        _conectivityStatus = "Online";
-    }
     return Scaffold(
-        appBar: AppBar(
-          title: const Text('My Favorites'),
-          centerTitle: true,
-        ),
-        backgroundColor: Colors.amber,
-        drawer: MainDrawer(),
-        body: DoubleBackToCloseApp(
-          snackBar: SnackBar(content: Text('Tap back again to leave')),
-          child: favoriteGames.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Center(
-                    child: const Text(
-                        'You dont have any favorite games, try adding some'),
+      appBar: AppBar(title: const Text('My Favorites'), centerTitle: true),
+      backgroundColor: Colors.amber,
+      drawer: const MainDrawer(),
+      body: DoubleBackToExit(
+        child: favoriteGames.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(8.0),
+                child: Center(
+                  child: Text(
+                    'You dont have any favorite games, try adding some',
                   ),
-                )
-              : _conectivityStatus == 'Online'
-                  ? Column(
-                      children: [
-                        Expanded(
-                          child: ListView.builder(
-                            itemBuilder: (ctx, i) {
-                              return InkWell(
-                                onTap: () {
-                                  Navigator.of(context)
-                                      .push(MaterialPageRoute(builder: (ctx) {
-                                    return GameScreen(favoriteGames[i].title,
-                                        favoriteGames[i].gameUrl);
-                                  }));
-                                },
-                                child: FavItem(
-                                  favoriteGames[i].title,
-                                  favoriteGames[i].imageUrl,
+                ),
+              )
+            : ValueListenableBuilder<bool?>(
+                valueListenable: ConnectivityService.instance.isOnline,
+                builder: (context, isOnline, _) {
+                  if (isOnline == false) return const NoInternet();
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: ListView.builder(
+                          itemCount: favoriteGames.length,
+                          itemBuilder: (ctx, i) {
+                            final game = favoriteGames[i];
+                            return InkWell(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (ctx) => GameScreen(game),
                                 ),
-                              );
-                            },
-                            itemCount: favoriteGames.length,
-                          ),
+                              ),
+                              child: GameCard(game),
+                            );
+                          },
                         ),
-                        if (_bannerAd != null)
-                          Container(
-                            height: 50,
-                            child: AdWidget(ad: _bannerAd),
-                          )
-                      ],
-                    )
-                  : NoInternet(),
-        ));
+                      ),
+                      const AdMobBanner(),
+                    ],
+                  );
+                },
+              ),
+      ),
+    );
   }
 }

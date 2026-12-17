@@ -1,47 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../controllers/search_controller.dart';
 
-class SearchWidget extends StatefulWidget {
-  final String text;
+import '../controllers/games_search_controller.dart';
+
+class SearchWidget extends StatelessWidget {
+  const SearchWidget({super.key, required this.hintText});
+
   final String hintText;
-  final SearchController searchController = Get.find<SearchController>();
 
-  SearchWidget({
-    Key key,
-    @required this.text,
-    @required this.hintText,
-  }) : super(key: key);
-
-  @override
-  _SearchWidgetState createState() => _SearchWidgetState();
-}
-
-class _SearchWidgetState extends State<SearchWidget> {
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final controller = Get.find<GamesSearchController>();
+    return SizedBox(
       height: 60,
       child: Center(
         child: TextField(
           autofocus: true,
           decoration: InputDecoration(
-            icon: Icon(Icons.search, color: Colors.white),
-            suffixIcon: GestureDetector(
-              child: Icon(Icons.close, color: Colors.white),
-              onTap: () {
-                widget.searchController.closeSearch();
-              },
+            icon: const Icon(Icons.search, color: Colors.white),
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.close, color: Colors.white),
+              onPressed: controller.closeSearch,
             ),
-            hintText: widget.hintText,
-            hintStyle: TextStyle(color: Colors.white),
+            hintText: hintText,
+            hintStyle: const TextStyle(color: Colors.white),
             enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
           ),
-          style: TextStyle(
-            color: Colors.white,
-          ),
+          style: const TextStyle(color: Colors.white),
           cursorColor: Colors.white,
-          onChanged: widget.searchController.filterList,
+          onChanged: controller.filterList,
         ),
       ),
     );

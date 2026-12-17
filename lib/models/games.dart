@@ -1,55 +1,48 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 class Game {
-  final String imageUrl;
   final String title;
+  final String imageUrl;
   final String gameUrl;
-  Game(
-    this.title,
-    this.imageUrl,
-    this.gameUrl,
-  );
+
+  const Game(this.title, this.imageUrl, this.gameUrl);
 }
+
+const _favoritesKey = 'favoriteTitles';
 
 List<Game> favoriteGames = [];
 
-List<String> get favoriteGamesTitle {
-  return favoriteGames.map((e) => e.title).toList();
-}
-
 Future<void> saveFavorites() async {
-  // print('save favorites is called');
   final prefs = await SharedPreferences.getInstance();
-  // print(favoriteGamesTitle);
-  prefs.setStringList('favoriteTitles', favoriteGamesTitle);
+  await prefs.setStringList(
+    _favoritesKey,
+    favoriteGames.map((game) => game.title).toList(),
+  );
 }
 
+/// Loads saved favorites. Called once at startup from main().
 Future<void> fetchFavorites() async {
-  // print('fetch favorites is called');
   final prefs = await SharedPreferences.getInstance();
   // Null on first launch, before any favorite has been saved.
-  final fetchedFavTitles = prefs.getStringList('favoriteTitles') ?? [];
-  favoriteGames = games
-      .where((element) => fetchedFavTitles.contains(element.title))
-      .toList();
-  // print(fetchedFavTitles);
+  final titles = prefs.getStringList(_favoritesKey) ?? const <String>[];
+  favoriteGames = games.where((game) => titles.contains(game.title)).toList();
 }
 
 bool isGameFavorite(String title) {
-  return favoriteGames.any((element) => element.title == title);
+  return favoriteGames.any((game) => game.title == title);
 }
 
-void toggleFavorite(String title) {
-  int index = favoriteGames.indexWhere((element) => element.title == title);
+Future<void> toggleFavorite(String title) {
+  final index = favoriteGames.indexWhere((game) => game.title == title);
   if (index != -1) {
     favoriteGames.removeAt(index);
   } else {
-    favoriteGames.add(games.firstWhere((element) => element.title == title));
+    favoriteGames.add(games.firstWhere((game) => game.title == title));
   }
-  saveFavorites();
+  return saveFavorites();
 }
 
-List<Game> games = [
+const List<Game> games = [
   Game(
     'Flip Bottle',
     'https://play-lh.googleusercontent.com/QHM9aWQmL7WOI3MhOG0GEbJzkuQY8iVSY3Adj6J2TlN7mXGNupPF5s2qsjmrECgRvA',
@@ -60,11 +53,7 @@ List<Game> games = [
     'https://api.web.gamepix.com/assets/img/600/340/banner/hanger.png',
     'https://www.agame.com/game/hanger',
   ),
-  Game(
-    'Quento',
-    'https://quento.com/img/icon.png',
-    "https://quento.com/game/",
-  ),
+  Game('Quento', 'https://quento.com/img/icon.png', "https://quento.com/game/"),
   Game(
     'Conduct This',
     'https://i.ytimg.com/vi/hTsHbLc88yU/maxresdefault.jpg',
